@@ -1,0 +1,64 @@
+(()=>{
+ const editor=document.querySelector('#editor');
+ function templatePanel(){
+  let panel=editor.querySelector('[data-reference-template]');if(panel)return panel;
+  panel=document.createElement('details');panel.dataset.referenceTemplate='';panel.style.cssText='margin:12px 0;padding:12px;border:1px solid #f4dce7;border-radius:10px';
+  const summary=document.createElement('summary');summary.textContent='参考标题与原文模板';summary.style.cursor='pointer';panel.append(summary);
+  const body=document.createElement('div');body.dataset.templateBody='';panel.append(body);
+  const library=document.createElement('button');library.type='button';library.className='secondary';library.textContent='查看已积累模板';panel.append(library);
+  library.onclick=async()=>{const seq=epoch;library.disabled=true;try{const d=await cloudApi('writing/templates');if(seq!==epoch||!panel.isConnected)return;body.replaceChildren();if(!d.templates.length)body.textContent='成功拆解后会自动积累标题和结构。';for(const t of d.templates){const item=document.createElement('details');const label=document.createElement('summary');label.textContent=t.source_title;item.append(label);drawTemplate(item,t);body.append(item)}}catch(e){body.textContent=e.message}finally{library.disabled=false}};
+  editor.elements.notes.closest('label').before(panel);return panel;
+ }
+ function drawTemplate(host,t,mapping=[]){
+  const add=(tag,text)=>{const e=document.createElement(tag);e.textContent=text;host.append(e)};
+  add('p','原标题：'+t.source_title);add('p','标题公式：'+t.title_pattern);add('p','吸引方式：'+t.title_hook);
+  if(t.title_facts?.length)add('small','需补充事实：'+t.title_facts.join('；'));
+  for(const [i,s] of t.stages.entries()){add('strong',(i+1)+'. '+s.stage);add('p','原文：'+s.quote);add('p',s.mechanism);const segment=mapping.find(x=>x.stage_id===s.id);if(segment)add('p','本稿：'+segment.text);else add('small',s.adaptation)}
+ }
+ function showTemplate(d){if(!d.reference_template)return;const panel=templatePanel(),body=panel.querySelector('[data-template-body]');body.replaceChildren();drawTemplate(body,d.reference_template,d.structure_mapping||[]);if(d.draft_titles){const label=document.createElement('p');label.textContent='标题候选（点击采用）';body.append(label);for(const title of d.draft_titles){const b=document.createElement('button');b.type='button';b.className='secondary';b.textContent=title;b.onclick=()=>editor.elements.title.value=title;body.append(b)}}}
+ const compact=()=>editor.dataset.remixCompact==='1';
+ const status=s=>{const box=editor.querySelector('.remix-progress')||editor.querySelector('#editor-msg');if(box)box.textContent=s};
+ const mount=()=>{
+  const tools=editor.querySelector('.writing-tools');if(!tools||tools.querySelector('[data-ai-write]'))return;
+  for(const name of ['source','source_author'])editor.elements[name]?.closest('label')?.setAttribute('hidden','');
+  const option=document.createElement('option');option.value='remix';option.textContent='参考选题原创改编';document.querySelector('#writing-structure').append(option);
+  const reference=document.createElement('div');reference.className='remix-reference';reference.hidden=true;reference.innerHTML='<p class="extract-status" role="status">选中参考笔记后会自动提取正文或视频字幕；没有字幕时尝试语音转录。</p><button type="button" class="secondary" data-extract-retry>重新提取参考内容</button><small>每次提取消耗1次搜索分析额度；有字幕优先用字幕，没有字幕的视频尝试语音转录（普通账号每天最多3次、每条15分钟以内）。失败时才需要手动补充。</small><label>参考正文 / 视频口播稿<textarea id="remix-reference" rows="7" maxlength="6000" placeholder="自动提取的内容会显示在这里。可以核对、修改；提取失败时才需手动补充。"></textarea></label><label>生成形式<select id="remix-format"><option value="video">可直接朗读的口播脚本</option><option value="article">图文正文与整组图片</option></select></label><small>只参考文字结构，不声称已观看画面。请补充你自己的真实例子；不要沿用他人的身份和经历。</small>';tools.after(reference);reference.querySelector('[data-extract-retry]').onclick=()=>autoExtract(reference,editor.elements.source.value);const selector=document.querySelector('#writing-structure');selector.addEventListener('change',()=>reference.hidden=compact()||selector.value!=='remix');
+  tools.querySelector('small').textContent=cloudUser?.is_admin?'管理员：AI写作不限次数。结果需核实，不自动发布。':'AI将使用账号定位和当前正文作为参考，生成原创草稿。每天最多5次生成；结果需核实，不自动发布。';
+  const button=document.createElement('button');button.type='button';button.dataset.aiWrite='';button.textContent='AI生成草稿';tools.append(button);
+  const history=document.createElement('button');history.type='button';history.className='secondary';history.textContent='查看AI历史';tools.append(history);
+  const box=document.createElement('div');box.className='ai-preview';box.hidden=true;tools.after(box);
+  const show=content=>{box.replaceChildren();box.hidden=false;const pre=document.createElement('pre');pre.style.whiteSpace='pre-wrap';pre.textContent=content;box.append(pre);const use=document.createElement('button');use.type='button';use.textContent='采用到正文';box.append(use);use.onclick=()=>{if(editor.elements.notes.value.trim()&&!confirm('用这份AI草稿替换当前正文？'))return;editor.elements.notes.value=content;document.querySelector('#editor-msg').textContent='已填入正文，请核对后点击保存内容。'};};
+  button.onclick=async()=>{const seq=epoch;const title=editor.elements.title.value.trim(),notes=editor.elements.notes,previous=notes.value,titleInput=editor.elements.title;const remix=selector.value==='remix';if(!title){tell('请先填写标题');const retry=editor.querySelector('[data-remix-retry]');if(retry)retry.disabled=false;editor.querySelector('button:not([type])').disabled=false;return}if(remix&&reference.querySelector('textarea').value.trim().length<50){status('正文未提取成功，请重试。');return}if(button.disabled)return;button.disabled=true;button.textContent='正在生成…';if(compact())status(remix?'正在拆解原文模板，并按结构生成…':'正在生成原创文案…');try{const request={title,notes:previous,style:selector.value,reference_text:reference.querySelector('textarea').value,reference_title:editor.elements.reference_title?.value||title,output_format:reference.querySelector('select').value};let d;if(remix){const job=await cloudApi('writing/remix',request);for(let i=0;i<100;i++){await new Promise(r=>setTimeout(r,2000));if(seq!==epoch||!notes.isConnected)return;const task=await cloudApi('writing/job?id='+encodeURIComponent(job.id));if(task.status==='failed')throw Error(task.error);if(task.status==='success'){d=task.result;break}}if(!d)throw Error('生成仍在进行，稍后可在AI历史查看。')}else d=await cloudApi('writing/generate',request);if(seq!==epoch||!notes.isConnected)return;if(remix)showTemplate(d);if(compact()){if(notes.value!==previous){status('文案已生成并保存到AI历史，保留你正在编辑的正文。');return}const body=d.draft_content||d.content;if(!body?.trim())throw Error('生成结果为空');notes.value=body;if(d.draft_title&&titleInput.value===title)titleInput.value=d.draft_title;notes.rows=18;if(d.draft_pages){editor.elements.remix_pages.value=JSON.stringify(d.draft_pages);window.RemixCards.render(editor)}status(d.draft_pages?'已生成原创图文，请保存内容':'已生成原创文案');editor.querySelector('#editor-msg').textContent=(d.warnings||[]).join('；');editor.querySelector('[data-remix-retry]').textContent='重新生成';}else{show(d.draft_content||d.content);tell('AI草稿已生成')}}catch(e){if(notes.isConnected){if(compact())status(e.message);else tell(e.message)}}finally{if(button.isConnected){button.disabled=false;button.textContent='AI生成草稿'}if(compact()&&notes.isConnected){editor.querySelector('[data-remix-retry]').disabled=false;editor.querySelector('button:not([type])').disabled=false}}};
+  history.onclick=async()=>{const seq=epoch;try{const d=await cloudApi('writing/history');if(seq!==epoch||!history.isConnected)return;box.replaceChildren();box.hidden=false;if(!d.history.length){box.textContent='还没有AI生成记录';return}for(const r of d.history){const b=document.createElement('button');b.type='button';b.className='secondary';b.textContent=r.title+' · '+new Date(r.created*1000).toLocaleString();b.onclick=()=>{show(r.draft_content||r.content);showTemplate(r)};box.append(b)}}catch(e){tell(e.message)}};
+  if(compact()){
+   tools.hidden=true;reference.hidden=true;editor.querySelector('h2').textContent='文案对照';
+   const original=document.createElement('section');original.className='remix-original';
+   original.innerHTML='<label>爆款标题<input readonly data-original-title></label><label>爆款文案<textarea readonly rows="6" data-original-body placeholder="正在提取正文…"></textarea></label>';
+   original.querySelector('input').value=editor.elements.reference_title.value||editor.elements.title.value;original.querySelector('textarea').value=editor.elements.reference_text.value;reference.querySelector('textarea').value=editor.elements.reference_text.value;selector.value='remix';editor.elements.title.closest('label').before(original);
+   editor.elements.title.closest('label').firstChild.textContent='原创标题';editor.elements.notes.closest('label').firstChild.textContent='原创正文';
+   const settings=document.createElement('details');settings.innerHTML='<summary>发布设置</summary>';editor.querySelector('.actions').before(settings);
+   for(const name of ['category','status','date','published_url','review']){const label=editor.elements[name]?.closest('label');if(label)settings.append(label)}
+   const progress=document.createElement('p');progress.className='remix-progress';progress.setAttribute('role','status');progress.textContent='正在提取正文…';editor.elements.notes.closest('label').before(progress);
+   const retry=document.createElement('button');retry.type='button';retry.className='secondary';retry.dataset.remixRetry='';retry.textContent='重试';retry.disabled=true;editor.querySelector('.actions').prepend(retry);
+   retry.onclick=()=>{retry.disabled=true;editor.querySelector('button:not([type])').disabled=true;if(reference.querySelector('textarea').value.length>=50)button.click();else autoExtract(reference,editor.elements.source.value)};
+   reference.querySelector('select').value=editor.elements.source_kind.value||'video';window.RemixCards.render(editor);const restored=!!editor.elements.reference_text.value;retry.disabled=!restored;editor.querySelector('button:not([type])').disabled=!restored;if(restored)progress.textContent='已恢复保存的文案';templatePanel();
+  }
+ };
+ new MutationObserver(mount).observe(editor,{childList:true});mount();
+ async function autoExtract(reference,source){
+  const match=String(source||'').match(/(?:explore|discovery\/item)\/([0-9a-f]{24})/);const id=match?.[1]||source;if(!/^[0-9a-f]{24}$/.test(id||'')){tell('请先从搜索结果选择参考笔记');return}
+  const box=reference.querySelector('textarea'),progress=reference.querySelector('.extract-status'),retry=reference.querySelector('[data-extract-retry]');const seq=epoch;if(retry.disabled)return;retry.disabled=true;progress.textContent='正在自动读取参考内容…';
+  const before=box.value;
+  try{const job=await cloudApi('analysis/extract',{note_id:id,title:editor.elements.title.value});for(let i=0;i<360;i++){await new Promise(r=>setTimeout(r,2000));if(seq!==epoch||!box.isConnected||!editor.closest('dialog').open)return;const task=await cloudApi('analysis/job?id='+encodeURIComponent(job.id));if(task.status==='failed')throw Error(task.error);if(task.status==='pending'){progress.textContent=task.error||'正在自动提取，请稍候…';if(compact())status(progress.textContent);continue}const d=task.result;if(task.status==='success'){if(box.value!==before){progress.textContent='提取完成，因你已编辑参考文字，未覆盖。结果已保存至账号复盘的历史分析。';return}if(d.title){editor.elements.reference_title.value=d.title;editor.elements.title.value=d.title;const t=editor.querySelector('[data-original-title]');if(t)t.value=d.title;}box.value=d.reference_text;editor.elements.reference_text.value=d.reference_text;if(compact())editor.querySelector('[data-original-body]').value=d.reference_text;reference.querySelector('select').value=d.is_video?'video':'article';editor.elements.source_kind.value=d.is_video?'video':'article';if(compact()){status('正在生成原创文案…');await editor.querySelector('[data-ai-write]').onclick()}else{progress.textContent='参考内容已提取';};return}}throw Error('提取仍在处理，可稍后在账号复盘的历史分析查看结果。')}catch(err){if(box.isConnected){if(compact())status('提取未完成：'+err.message);else progress.textContent=err.message;}}finally{if(retry.isConnected)retry.disabled=false;if(compact()&&box.isConnected){editor.querySelector('[data-remix-retry]').disabled=false;editor.querySelector('button:not([type])').disabled=false}}
+ }
+ window.Workbench.remixNote=async n=>{
+  if(!cloudUser){go('发现爆款');tell('请先登录工作台');return}
+  if(!/^[a-zA-Z0-9]+$/.test(n.id||'')){tell('参考笔记ID无效');return}
+  edit(null,{title:(n.title||'原创文案').slice(0,160),status:'草稿',category:'原创文案',reference_title:(n.title||'参考笔记').slice(0,160),source:publicNoteUrl(n),source_author:n.author||'',notes:''});
+  editor.dataset.remixCompact='1';
+  mount();document.querySelector('#writing-structure').value='remix';
+  document.querySelector('#writing-structure').dispatchEvent(new Event('change'));
+  document.querySelector('#editor-msg').textContent='';
+  autoExtract(document.querySelector('.remix-reference'),n.id);
+ };
+})();
