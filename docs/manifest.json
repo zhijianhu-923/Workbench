@@ -1,0 +1,140 @@
+{
+  "target": "https://ipmengzhu.com/redbook/",
+  "fetched_at": "2026-12-11 23:36:23",
+  "files": [
+    {
+      "url": "https://ipmengzhu.com/redbook/",
+      "path": "index.html",
+      "bytes": 2558,
+      "sha256_12": "c2cc3ecbf6e6",
+      "note": "entry-html"
+    },
+    {
+      "url": "https://ipmengzhu.com/redbook/app.js?v=image-set1",
+      "path": "app.js",
+      "bytes": 22062,
+      "sha256_12": "de499d00ab02",
+      "note": "primary"
+    },
+    {
+      "url": "https://ipmengzhu.com/redbook/body-review.js?v=deep1",
+      "path": "body-review.js",
+      "bytes": 3107,
+      "sha256_12": "b27563c897f9",
+      "note": "primary"
+    },
+    {
+      "url": "https://ipmengzhu.com/redbook/dashboard.js?v=1",
+      "path": "dashboard.js",
+      "bytes": 5381,
+      "sha256_12": "767738c0a0fe",
+      "note": "primary"
+    },
+    {
+      "url": "https://ipmengzhu.com/redbook/interface-admin.js?v=privacy1",
+      "path": "interface-admin.js",
+      "bytes": 2775,
+      "sha256_12": "4a2231d2ddf8",
+      "note": "primary"
+    },
+    {
+      "url": "https://ipmengzhu.com/redbook/live-search.js?v=ranking1",
+      "path": "live-search.js",
+      "bytes": 9169,
+      "sha256_12": "553608fe1597",
+      "note": "primary"
+    },
+    {
+      "url": "https://ipmengzhu.com/redbook/navigation.js?v=simple3",
+      "path": "navigation.js",
+      "bytes": 6625,
+      "sha256_12": "f0b715578742",
+      "note": "primary"
+    },
+    {
+      "url": "https://ipmengzhu.com/redbook/note-preview.js?v=free2",
+      "path": "note-preview.js",
+      "bytes": 4088,
+      "sha256_12": "99667effa398",
+      "note": "primary"
+    },
+    {
+      "url": "https://ipmengzhu.com/redbook/public-analysis.js?v=lowfan60",
+      "path": "public-analysis.js",
+      "bytes": 14394,
+      "sha256_12": "675cd21e3048",
+      "note": "primary"
+    },
+    {
+      "url": "https://ipmengzhu.com/redbook/radar-entry.js?v=1",
+      "path": "radar-entry.js",
+      "bytes": 1466,
+      "sha256_12": "f47f006607eb",
+      "note": "primary"
+    },
+    {
+      "url": "https://ipmengzhu.com/redbook/style.css?v=audit1",
+      "path": "style.css",
+      "bytes": 13112,
+      "sha256_12": "e7b43315d4d2",
+      "note": "primary"
+    },
+    {
+      "url": "https://ipmengzhu.com/redbook/workflow.js?v=dashboard1",
+      "path": "workflow.js",
+      "bytes": 15056,
+      "sha256_12": "86ee413a4242",
+      "note": "primary"
+    },
+    {
+      "url": "https://ipmengzhu.com/redbook/workspace-groups.js?v=1",
+      "path": "workspace-groups.js",
+      "bytes": 1555,
+      "sha256_12": "aab34ebf6207",
+      "note": "primary"
+    },
+    {
+      "url": "https://ipmengzhu.com/redbook/writing.js?v=template1",
+      "path": "writing.js",
+      "bytes": 14299,
+      "sha256_12": "71f04161ae7b",
+      "note": "primary"
+    },
+    {
+      "url": "https://ipmengzhu.com/redbook/industry-discovery.js?v=2",
+      "path": "industry-discovery.js",
+      "bytes": 4260,
+      "sha256_12": "7806596bc039",
+      "note": "rescued via curl"
+    },
+    {
+      "url": "https://ipmengzhu.com/redbook/link-remix.js?v=compact2",
+      "path": "link-remix.js",
+      "bytes": 2692,
+      "sha256_12": "28aab07ac006",
+      "note": "rescued via curl"
+    },
+    {
+      "url": "https://ipmengzhu.com/redbook/remix-cards.js?v=1",
+      "path": "remix-cards.js",
+      "bytes": 3299,
+      "sha256_12": "9b0a7f22f396",
+      "note": "rescued via curl"
+    }
+  ],
+  "skipped": [
+    {
+      "url": "https://ipmengzhu.com/redbook/radar/",
+      "path": "index.html",
+      "reason": "exists"
+    }
+  ],
+  "failed": [],
+  "summary": {
+    "html": 1,
+    "css": 1,
+    "js": 15,
+    "total_files": 17,
+    "total_bytes": 125898
+  }
+}
